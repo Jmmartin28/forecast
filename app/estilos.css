@@ -161,6 +161,8 @@ table.hoja .ini { border-left:2px solid var(--muted); }
 table.hoja .bandas .b-p0, table.hoja .bandas .b-ant { background:color-mix(in oklab,var(--tab) 40%,#56606e); } table.hoja .bandas .b-sig { background:#7a5200; }
 .plegador { font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; text-transform:inherit; text-align:left; }
 .plegador:hover { text-decoration:underline; }
+/* Línea entre los meses y el total del año: solo en el cuerpo, y no con los meses plegados. */
+:is(.t-forecast,.t-alojamiento) table.hoja td.num + td.anio:not(.ini) { border-left:1px solid var(--muted); }
 table.hoja td.anio { font-weight:700; } table.hoja td.sec { color:var(--muted); font-size:11.5px; } table.hoja td.real { background:var(--total); }
 table.hoja td.auto { color:var(--muted); font-style:italic; }
 table.hoja td.formula { max-width:170px; overflow:hidden; text-overflow:ellipsis; text-align:left; }
@@ -203,7 +205,7 @@ table.sencilla th:first-child, table.sencilla td:first-child { text-align:left; 
 .aviso.atencion { background:var(--criterio); color:var(--ink); }
 
 /* ---------- Un color por pestaña: cabeceras, fondo y totales ---------- */
-.t-inicio { --tab:#475569; } .t-centro { --tab:#1d4ed8; } .t-forecast { --tab:#0f766e; } .t-alojamiento { --tab:#7c3aed; } .t-personal { --tab:#c2410c; }
+.t-inicio { --tab:#475569; } .t-centro { --tab:#1d4ed8; } .t-forecast { --tab:#0f766e; } .t-alojamiento { --tab:#6f5fa3; } .t-personal { --tab:#c2410c; }
 .t-resumen { --tab:#be185d; } .t-analisis { --tab:#0369a1; } .t-partida { --tab:#8a5a00; } .t-comparativo { --tab:#3f7a16; } .t-consolidado { --tab:#6b3f2a; }
 body[class*="t-"] { --acento:var(--tab); --bg:color-mix(in oklab,var(--tab) 9%,#fff); --total:color-mix(in oklab,var(--tab) 8%,#f4f5f7);
   --periodo:color-mix(in oklab,var(--tab) 13%,#fff); --line:color-mix(in oklab,var(--tab) 12%,#e6e9ef); --sel:var(--tab); }
@@ -211,6 +213,10 @@ body[class*="t-"] { --acento:var(--tab); --bg:color-mix(in oklab,var(--tab) 9%,#
   body[class*="t-"] { --acento:color-mix(in oklab,var(--tab) 45%,#fff); --bg:color-mix(in oklab,var(--tab) 14%,#0c1016); --total:color-mix(in oklab,var(--tab) 16%,#1a212c);
     --periodo:color-mix(in oklab,var(--tab) 28%,#161c26); --line:color-mix(in oklab,var(--tab) 18%,#26303d); --sel:var(--acento); }
 }
+
+/* Alojamiento: rayas entre meses y entre filas; translúcidas, para que se vean también sobre el gris del real cerrado. */
+.t-alojamiento table.hoja tbody td { border-bottom-color:color-mix(in oklab,var(--muted) 38%,transparent); }
+.t-alojamiento table.hoja tbody td.num:not(.anio) { border-left:1px solid color-mix(in oklab,var(--muted) 30%,transparent); }
 
 /* ---------- Centro de control: etiquetas de indicadores ---------- */
 .titulo-etiquetas { font-size:15px; margin:4px 0 8px; color:var(--acento); }

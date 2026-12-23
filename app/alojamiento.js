@@ -6,7 +6,7 @@
 
   var A = window.FCApp, Aloj = window.FCAlojamiento, Hoja = window.FCHoja, Estado = window.FCEstado, T = window.FCTablaModelo, Celdas = window.FCCeldas;
   var $ = A.$, nodo = A.nodo, protegido = A.protegido, pagina = null, modelo = null;
-  var v = T.vista({ meses: true });
+  var v = T.vista({ meses: true, lineas: false });   // plegada: solo el forecast; el presupuesto y el año anterior, al desplegar
   var FICHAS = [["pocu", "Ocupación", "pct", " puntos"], ["adr", "ADR", "importe2", " €"], ["ing", "Ingresos", "importe", " €"], ["revpar", "RevPAR", "importe2", " €"]];
 
   var celda = function (m, fila) { return m.filas.find(function (f) { return f.id === fila; }).celdas.anio.v; };
