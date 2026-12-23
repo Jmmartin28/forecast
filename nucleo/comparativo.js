@@ -20,13 +20,15 @@
     return res;
   }
 
-  function columnas(nombres) {
+  /** Columnas de A, B y la diferencia, cada lado con su color; en el forecast se marcan los meses reales. */
+  function columnas(nombres, estado, lados) {
     var cols = [{ clave: "concepto", titulo: "Concepto", formato: "texto", ancho: 38 }];
     ["a", "b", "d"].forEach(function (lado) {
-      MESES.forEach(function (m, i) { cols.push({ clave: lado + "_m" + (i + 1), titulo: m, formato: "importe", ancho: 11, grupo: "mes", bloque: i ? null : nombres[lado] }); });
-      cols.push({ clave: lado + "_t", titulo: lado === "d" ? "€" : "Año", formato: "importe", ancho: 13, bloque: nombres[lado] });
+      var tono = lado === "d" ? "dif" : lado, meses = MESES.map(function (m, i) { return { clave: lado + "_m" + (i + 1), titulo: m, formato: "importe", ancho: 12, grupo: "mes", bloque: i ? null : nombres[lado], tono: tono }; });
+      cols = cols.concat(lados[lado] && lados[lado].escenario === "fc" ? Informes.conReales(meses, estado, lados[lado].hoteles) : meses,
+        [{ clave: lado + "_t", titulo: lado === "d" ? "€" : "Año", formato: "importe", ancho: 13, bloque: nombres[lado], tono: tono }]);
     });
-    return cols.concat([{ clave: "d_p", titulo: "%", formato: "pct", ancho: 9 }]);
+    return cols.concat([{ clave: "d_p", titulo: "%", formato: "pct", ancho: 11, tono: "dif" }]);
   }
 
   /** Celdas de un lado en una fila: valores en las líneas y fórmulas en bloques, totales y ADR. */
@@ -66,9 +68,9 @@
       f.celdas.d_p = G.cociente(ref(f.id, "d_t"), ref(f.id, "b_t"));
     });
     var titulo = function (k) { return k.toUpperCase() + " · " + nombres[lados[k].escenario] + " · " + lados[k].nombre; };
-    return Grupo.calcularValores({ id: "comparativo", hotel: null, hoja: "Comparativo", titulo: "Comparativo: " + titulo("a") + " frente a " + titulo("b"),
-      cabecera: Informes.cabecera(p0, estado, null, contexto).concat(["Diferencia = A − B; % sobre B."]), leyenda: [],
-      columnas: columnas({ a: titulo("a"), b: titulo("b"), d: "Diferencia (A − B)" }), filas: filas }, {});
+    return Grupo.calcularValores({ id: "comparativo", hotel: null, hoja: "Comparativo", titulo: "Comparativo de la cuenta de resultados",
+      cabecera: Informes.cabecera(p0, estado, null, contexto, titulo("a") + "   frente a   " + titulo("b") + "   (diferencia = A − B; % sobre B)"),
+      columnas: columnas({ a: titulo("a"), b: titulo("b"), d: "Diferencia (A − B)" }, estado, lados), filas: filas }, {});
   }
 
   /** Resultado de cada lado calculado sin pasar por el modelo. */

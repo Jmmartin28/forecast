@@ -21,7 +21,7 @@
   var SIGNO = { ing: 1, dir: -1, ind: -1, mf: -1, arr: -1, onp: -1, soc: -1 };
   var LADOS = ["a", "b"];
 
-  var col = function (clave, titulo, formato, ancho) { return { clave: clave, titulo: titulo, formato: formato, ancho: ancho }; };
+  var col = function (clave, titulo, formato, ancho, tono) { return { clave: clave, titulo: titulo, formato: formato, ancho: ancho, tono: tono }; };
 
   /** Celdas de diferencia y % a partir de las columnas a y b de una fila. */
   function diferencias(fila) {
@@ -70,7 +70,7 @@
     return fuente.nombre + (fuente.detalle ? " (" + fuente.detalle + ")" : "");
   }
 
-  function hojaComparacion(p0, fuentes, fcs, hoteles, contexto) {
+  function hojaComparacion(p0, fuentes, fcs, hoteles) {
     var filas = [], porId = {}, bloques = [];
     hoteles.forEach(function (h) {
       var bl = filasBloques(p0, fcs, h);
@@ -80,11 +80,10 @@
       filas.push(rn); filas = filas.concat(bl); bloques = bloques.concat(bl);
     });
     return { id: "comparacion", hotel: null, hoja: "Comparación", titulo: "Comparación del forecast " + p0.anio + ": " + fuentes.a.nombre + " frente a " + fuentes.b.nombre,
-      cabecera: ["A: " + describir(fuentes.a), "B: " + describir(fuentes.b), "Presupuesto inicial (P0): " + p0.origen.nombre + " · versión " + p0.origen.versionId,
-        "Importes anuales; suma simple de hoteles, sin eliminaciones de consolidado", "Generado por " + contexto.usuario + " el " + contexto.fecha],
-      leyenda: [], filas: filas.concat(filasGrupo(bloques, porId)),
-      columnas: [col("concepto", "Hotel / bloque", "texto", 44), col("a", "A: " + fuentes.a.nombre, "importe", 16), col("b", "B: " + fuentes.b.nombre, "importe", 16),
-        col("dif", "B − A", "importe", 14), col("pct", "% s/ A", "pct", 9)] };
+      cabecera: ["A: " + describir(fuentes.a), "B: " + describir(fuentes.b)],
+      filas: filas.concat(filasGrupo(bloques, porId)),
+      columnas: [col("concepto", "Hotel / bloque", "texto", 44), col("a", "A: " + fuentes.a.nombre, "importe", 16, "a"), col("b", "B: " + fuentes.b.nombre, "importe", 16, "b"),
+        col("dif", "B − A", "importe", 14, "dif"), col("pct", "% s/ A", "pct", 9, "dif")] };
   }
 
   /** Control: RN de cada hotel y del grupo en el libro frente al forecast recalculado. */
@@ -101,7 +100,7 @@
       hoteles.forEach(function (h) { añadir("h:" + h, Informes.fichaHotel(p0, h).nombre, l, Informes.totales(p0, fcs[l], [h]).rn); });
       añadir("g:rn", "Grupo — resultado neto", l, Informes.totales(p0, fcs[l], hoteles).rn);
     });
-    return { id: "control", hotel: null, hoja: "Control", titulo: "Control: libro frente al forecast recalculado", leyenda: [],
+    return { id: "control", hotel: null, hoja: "Control", titulo: "Control: libro frente al forecast recalculado",
       cabecera: ["Resultado neto de cada hotel y del grupo, en A y en B. Diferencia admitida: 0,00 €.", "Generado por " + contexto.usuario + " el " + contexto.fecha],
       columnas: [col("hotel", "Lado", "texto", 8), col("concepto", "Hotel", "texto", 34), col("libro", "Libro", "importe", 16), col("forecast", "Forecast", "importe", 16), col("dif", "Diferencia", "importe", 14)],
       filas: filas };
@@ -124,7 +123,7 @@
     });
     var todos = p0.criterios.hoteles.map(String), ids = hoteles ? hoteles.map(String) : todos;
     ids.forEach(function (h) { if (todos.indexOf(h) === -1) throw new Error("El hotel " + h + " no está en el forecast"); });
-    var comp = hojaComparacion(p0, fuentes, fcs, ids, contexto), control = hojaControl(p0, fcs, comp, ids, contexto);
+    var comp = hojaComparacion(p0, fuentes, fcs, ids), control = hojaControl(p0, fcs, comp, ids, contexto);
     var modelos = [comp, control];
     var errores = Informes.descuadres(control).map(function (x) { return "Control descuadrado: " + x; }).concat(Informes.evaluarLibro(modelos));
     return { modelos: modelos, ambito: fuentes.a.nombre + "-vs-" + fuentes.b.nombre, errores: errores };

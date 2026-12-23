@@ -225,9 +225,8 @@
     COL_MES.forEach(function (k, i) { cols.push({ clave: k, titulo: MESES[i], formato: "importe", ancho: 12, grupo: "mes" }); });
     cols.push({ clave: "anio", titulo: "Año", formato: "importe", ancho: 14 });
     return calcularValores({ id: "eliminaciones", hotel: null, hoja: HOJA_ELIM, titulo: "Eliminaciones intragrupo del consolidado FC " + b.p0.anio,
-      cabecera: ["Cada regla resta el importe del ingreso del emisor y el mismo importe del coste: el resultado del grupo no cambia.",
-        "Reglas de config/consolidacion_forecast.json (las de presupuestos). Los beneficios por participaciones no se eliminan."],
-      leyenda: [], columnas: cols, filas: filas }, {});
+      cabecera: I.cabecera(b.p0, b.estado, null, b.contexto, "Cada regla resta el mismo importe del ingreso del emisor y del coste: el resultado del grupo no cambia."),
+      columnas: I.conReales(cols, b.estado, b.hojas.map(function (x) { return x.h; })), filas: filas }, {});
   }
 
   /* ---------------- Forecast completo y consolidado ---------------- */
@@ -241,11 +240,14 @@
       .concat(b.hojas.map(function (x) { return { clave: "h" + x.h, nombre: x.ficha.nombre, tipo: "hotel", hoja: x }; }));
   }
 
-  function columnasCompleto(ents, per) {
+  /** Columnas del Completo: por entidad, los meses del periodo y su total, con el color de su bloque. */
+  function columnasCompleto(ents, per, b) {
     var cols = [{ clave: "concepto", titulo: "Concepto", formato: "texto", ancho: 38 }];
     ents.forEach(function (e) {
-      per.meses.forEach(function (m, i) { cols.push({ clave: e.clave + "_m" + m, titulo: MESES[m - 1], formato: "importe", ancho: 11, grupo: "mes", mes: m, bloque: i ? null : e.nombre }); });
-      cols.push({ clave: e.clave + "_t", titulo: per.texto, formato: "importe", ancho: 13, bloque: e.nombre });
+      var hojas = e.hoja ? [e.hoja] : e.hojas || b.hojas, tono = e.tipo === "hotel" ? "hotel" : e.clave;
+      var meses = per.meses.map(function (m, i) { return { clave: e.clave + "_m" + m, titulo: MESES[m - 1], formato: "importe", ancho: 12, grupo: "mes", mes: m, bloque: i ? null : e.nombre, tono: tono }; });
+      cols = cols.concat(I.conReales(meses, b.estado, hojas.map(function (x) { return x.h; })),
+        [{ clave: e.clave + "_t", titulo: per.texto, formato: "importe", ancho: Math.max(13, e.nombre.length + 3), bloque: e.nombre, tono: tono }]);
     });
     return cols;
   }
@@ -334,10 +336,8 @@
     elim.aplicadas.forEach(function (a) { externos[HOJA_ELIM]["r:" + a.regla.clave] = { celdas: celdasSerie(a.serie) }; });
     return calcularValores({ id: "completo", hotel: null, hoja: "Completo",
       titulo: "Forecast completo y consolidado FC " + b.p0.anio + (per.anio ? "" : " · " + per.texto),
-      cabecera: I.cabecera(b.p0, b.estado, null, b.contexto).filter(function (x) { return x.indexOf("Agregado:") !== 0; }).concat([
-        "Agregado = suma simple de los hoteles. Consolidado = Agregado + Eliminaciones intragrupo (detalle en la hoja Eliminaciones). Los beneficios por participaciones no se eliminan.",
-        "Periodo: " + (per.anio ? "año completo" : per.texto) + ". Pliega los meses con los botones de las columnas."]),
-      leyenda: [], columnas: columnasCompleto(ents, per), filas: filas }, externos);
+      cabecera: I.cabecera(b.p0, b.estado, null, b.contexto),
+      columnas: columnasCompleto(ents, per, b), filas: filas }, externos);
   }
 
   function celdasSerie(serie) { var c = {}; COL_MES.forEach(function (k, i) { c[k] = { v: serie[i] }; }); return c; }
@@ -384,10 +384,11 @@
     });
     var nombre = escenario === "p0" ? "P0 " + b.p0.anio : b.nombre;
     return calcularValores({ id: "resumen:" + escenario, hotel: null, hoja: "Resumen " + (escenario === "p0" ? "P0" : b.corto),
-      titulo: "Resumen " + nombre + " por hotel", cabecera: I.cabecera(b.p0, b.estado, null, b.contexto).concat(["Escenario: " + nombre +
-        (escenario === "p0" ? " (presupuesto inicial)" : b.escenario === "fc" ? " (forecast vivo)" : "") + ". Habitaciones: máximo del año en los criterios de alojamiento."]),
-      leyenda: [], columnas: cols, filas: filas }, {});
+      titulo: "Resumen " + nombre + " por hotel", cabecera: I.cabecera(b.p0, b.estado, null, b.contexto),
+      columnas: cols, filas: filas }, {});
   }
+
+  var TONO = { ventas: "ing", gop: "gop", ebitda: "ebitda", rn: "rn" };   // color de cada magnitud: el de su margen
 
   /** Hoja Análisis: ventas, GOP, EBITDA y RN de cada hotel, FC frente a P0 y al cierre estimado del año anterior. */
   function hojaAnalisis(b) {
@@ -410,12 +411,12 @@
     ANALISIS.forEach(function (k) {
       [["fc", "FC " + b.p0.anio, "importe"], ["p0", "Ppto " + b.p0.anio, "importe"], ["dp0", "FC − Ppto", "importe"], ["pp0", "%", "pct"],
         ["ant", ant + " est.", "importe"], ["dant", "FC − " + ant, "importe"], ["pant", "%", "pct"]].forEach(function (c, i) {
-        cols.push({ clave: k + "_" + c[0], titulo: c[1], formato: c[2], ancho: c[2] === "pct" ? 8 : 13, bloque: i ? null : magnitud(k).titulo });
+        cols.push({ clave: k + "_" + c[0], titulo: c[1], formato: c[2], ancho: c[2] === "pct" ? 10 : 13, bloque: i ? null : magnitud(k).titulo, tono: TONO[k] });
       });
     });
     return calcularValores({ id: "analisis", hotel: null, hoja: "Análisis", titulo: "Análisis FC " + b.p0.anio + ": márgenes por hotel",
-      cabecera: I.cabecera(b.p0, b.estado, null, b.contexto).concat(["FC frente al presupuesto inicial (P0) y al cierre " + ant + " estimado en el presupuesto."]),
-      leyenda: [], columnas: cols, filas: filas }, {});
+      cabecera: I.cabecera(b.p0, b.estado, null, b.contexto),
+      columnas: cols, filas: filas }, {});
   }
 
   /* ---------------- Por partida ---------------- */
@@ -436,6 +437,7 @@
   function hojaPartida(b, id, usadas) {
     var hojas = b.hojas.filter(function (x) { return !!x.idx[id]; }), etiqueta = hojas[0].idx[id].etiqueta;
     var comparar = b.escenario === "fc", importes = COL_MES.concat(comparar ? ["p0"] : []), total = { id: "t:total", tipo: "total", etiqueta: "TOTAL", nivel: 0, celdas: {} };
+    if (MARGEN[id]) total.margen = id;   // el total de un margen lleva su color
     var filas = [total].concat(hojas.map(function (x) {
       var c = {};
       importes.forEach(function (k) { c[k] = { v: valor(x, id, k) }; });
@@ -457,8 +459,8 @@
     while (usadas[hoja]) hoja = etiqueta + " (" + n++ + ")";
     usadas[hoja] = true;
     return calcularValores({ id: "partida:" + id, hotel: null, hoja: hoja, partida: id, titulo: "Por partida " + b.nombre + ": " + etiqueta,
-      cabecera: I.cabecera(b.p0, b.estado, null, b.contexto).concat([(MARGEN[id] ? "Total" : id.indexOf("g:") === 0 ? "Bloque" : "Línea") + " " + etiqueta + " por hotel."]),
-      leyenda: [], columnas: cols, filas: filas }, {});
+      cabecera: I.cabecera(b.p0, b.estado, null, b.contexto, "Partida: " + etiqueta + " (" + (MARGEN[id] ? "total" : id.indexOf("g:") === 0 ? "bloque" : "línea") + ")"),
+      columnas: comparar ? I.conReales(cols, b.estado, hojas.map(function (x) { return x.h; })) : cols, filas: filas }, {});
   }
 
   /* ---------------- Control ---------------- */
@@ -537,7 +539,7 @@
     modelos.forEach(function (m) { var idx = {}; m.filas.forEach(function (f) { idx[f.id] = f; }); externos[m.hoja] = idx; });
     return calcularValores({ id: "control", hotel: null, hoja: "Control", titulo: "Control: libro frente al forecast calculado",
       cabecera: ["Cada fila compara el libro con el forecast recalculado directamente (valorEfectivo). Diferencia admitida: 0,00 €.",
-        "Generado por " + b.contexto.usuario + " el " + b.contexto.fecha], leyenda: [],
+        "Generado por " + b.contexto.usuario + " el " + b.contexto.fecha],
       columnas: [{ clave: "hotel", titulo: "Hoja", formato: "texto", ancho: 22 }, { clave: "concepto", titulo: "Comprobación", formato: "texto", ancho: 52 },
         { clave: "libro", titulo: "Libro", formato: "importe", ancho: 16 }, { clave: "forecast", titulo: "Forecast", formato: "importe", ancho: 16 },
         { clave: "dif", titulo: "Diferencia", formato: "importe", ancho: 14 }], filas: filas }, externos);

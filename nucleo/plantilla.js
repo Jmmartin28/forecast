@@ -118,8 +118,8 @@
       return f;
     });
     return Grupo.calcularValores({ id: "plantilla:" + h, hotel: h, hoja: ficha.nombreHoja || ficha.nombre, titulo: "Plantilla " + p0.anio + " — " + ficha.nombre,
-      cabecera: Informes.cabecera(p0, estado, h, contexto).concat(["Empleados a jornada completa (FTE). Los reales son opcionales y solo sirven para comparar: no cambian el coste."]),
-      leyenda: [], columnas: columnas(p0, "Puesto", true), filas: conTotal(filas, "TOTAL PLANTILLA") }, {});
+      cabecera: Informes.cabecera(p0, estado, h, contexto),
+      columnas: columnas(p0, "Puesto", true), filas: conTotal(filas, "TOTAL PLANTILLA") }, {});
   }
 
   /** Plantilla de varios hoteles: uno por fila. Un mes de un hotel tiene real si lo tiene algún puesto. */
@@ -136,8 +136,8 @@
       return { id: "h:" + h, tipo: "detalle", etiqueta: Informes.fichaHotel(p0, h).nombre, nivel: 0, celdas: c };
     });
     return Grupo.calcularValores({ id: "plantilla:resumen", hotel: null, hoja: "Plantilla", titulo: "Plantilla " + p0.anio + " por sociedad",
-      cabecera: Informes.cabecera(p0, estado, null, contexto).concat(["Empleados a jornada completa (FTE). La diferencia solo compara los puestos y meses con real anotado."]),
-      leyenda: [], columnas: columnas(p0, "Sociedad", false), filas: conTotal(filas, "TOTAL") }, {});
+      cabecera: Informes.cabecera(p0, estado, null, contexto, "Empleados a jornada completa (FTE). La diferencia solo compara los puestos y meses con real anotado."),
+      columnas: columnas(p0, "Sociedad", false), filas: conTotal(filas, "TOTAL") }, {});
   }
 
   /** Coste de personal del forecast (real de contabilidad o previsión), presupuesto y año anterior. */
@@ -153,10 +153,10 @@
     var pct = { id: "pct", tipo: "detalle", etiqueta: "% con ppto", nivel: 0, formato: "pct", celdas: {} };
     cols.forEach(function (k) { pct.celdas[k] = G.cociente(ref("dif", k), ref("p0", k)); });
     return Grupo.calcularValores({ id: "plantilla:coste", hotel: null, hoja: "Coste personal", titulo: "Coste de personal " + p0.anio,
-      cabecera: Informes.cabecera(p0, estado, hs.length === 1 ? hs[0] : null, contexto).concat(["Real de contabilidad en los meses cerrados y previsión en el resto. No depende de los empleados reales anotados."]), leyenda: [],
-      columnas: [{ clave: "concepto", titulo: "Coste de personal", formato: "texto", ancho: 34 }].concat(Informes.COL_MES.map(function (k, i) {
+      cabecera: Informes.cabecera(p0, estado, hs.length === 1 ? hs[0] : null, contexto),
+      columnas: [{ clave: "concepto", titulo: "Coste de personal", formato: "texto", ancho: 34 }].concat(Informes.conReales(Informes.COL_MES.map(function (k, i) {
         return { clave: k, titulo: Informes.MESES[i] + " " + String(p0.anio).slice(2), formato: "importe", ancho: 12, grupo: "mes", mes: i + 1 };
-      }), [{ clave: "anio", titulo: "Año " + p0.anio, formato: "importe", ancho: 14 }]),
+      }), estado, hs), [{ clave: "anio", titulo: "Año " + p0.anio, formato: "importe", ancho: 14 }]),
       filas: [datos("fc", "Forecast " + p0.anio, "total", ss.fc["g:personal"]), datos("p0", "Presupuesto " + p0.anio, "detalle", ss.p0["g:personal"]), resta("dif", "Diferencia con ppto", "p0"), pct,
         datos("ant", ant + " est.", "detalle", ss.ant["g:personal"]), resta("dant", "Diferencia con " + ant, "ant")] }, {});
   }

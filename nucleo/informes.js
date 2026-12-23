@@ -6,8 +6,10 @@
    divergir. Los importes salen de FCForecast.valorEfectivo, con todos sus decimales.
 
    modelo = {
-     id, hoja, titulo, cabecera: [texto], leyenda: [{origen, texto}],
-     columnas: [{clave, titulo, formato, ancho, grupo?}],
+     id, hoja, titulo, cabecera: [texto],            como mucho dos líneas bajo el título
+     columnas: [{clave, titulo, formato, ancho, grupo?, bloque?, marca?, tono?}],
+                 bloque = título común sobre varias columnas; marca = aviso encima del
+                 título ("Real"); tono = nombre del color de la cabecera (excel.js)
      filas:    [{id, tipo, etiqueta, nivel, grupo?, celdas: {clave: celda}}]
    }
    celda   = {v: número|texto|null, formato?, origen?, modificado?, op?, editable?, formula?}
@@ -34,13 +36,6 @@
   var TOLERANCIA = 0.005;
   // Cascada de márgenes: secciones del motor que entran en cada total (signo +1 suma, −1 resta).
   var SECCIONES = ["ing", "dir", "ind", "mf", "arr", "onp", "soc"];
-  var LEYENDA = [
-    { origen: ORIGEN.CIERRE, texto: "Cierre (real de un mes cerrado)" },
-    { origen: ORIGEN.AVANCE, texto: "Avance real" },
-    { origen: ORIGEN.MANUAL, texto: "Ajuste manual" },
-    { origen: "criterio", texto: "Calculado con un criterio cambiado respecto al presupuesto" },
-    { origen: ORIGEN.CALCULADO, texto: "Calculado con los criterios del presupuesto" }
-  ];
 
   var ref = function (fila, col, hoja) { var r = { fila: fila, col: col }; if (hoja) r.hoja = hoja; return r; };
   var lineal = function (terminos) { return { op: "lineal", terminos: terminos }; };
@@ -85,7 +80,7 @@
    * previsión del año siguiente (forecast y P0). Las series son [12] por hotel y nodo.
    */
   function vistaForecast(p0, fcP0) {
-    return { titulo: "Hoja de trabajo FC " + p0.anio, columnas: columnasHojaFC(p0), cabecera: [],
+    return { titulo: "Hoja de trabajo FC " + p0.anio, columnas: columnasHojaFC(p0), reales: true,
       p0: { nodos: function (h) { return p0.importes[h] || {}; }, ocu: function (h) { return fcP0.hoteles[h].ocu; }, criterios: p0.criterios },
       ant: { nodos: function (h) { return anterior(p0, h).nodos; }, ocu: function (h) { return anterior(p0, h).ocuMes; } } };
   }
@@ -97,7 +92,7 @@
     var columnas = columnasHojaFC(p0).map(function (c) {
       return Object.assign({}, c, { titulo: c.grupo === "mes" ? MESES[+c.clave.slice(1) - 1] + " " + String(sig).slice(2) : titulos[c.clave] || c.titulo });
     });
-    return { titulo: "Presupuesto " + sig + " (previsión)", columnas: columnas, cabecera: ["Previsión " + sig + " calculada con palancas sobre el forecast " + p0.anio],
+    return { titulo: "Presupuesto " + sig + " (previsión)", columnas: columnas, reales: false,
       p0: { nodos: function (h) { return fc.hoteles[h].nodos; }, ocu: function (h) { return fc.hoteles[h].ocu; }, criterios: fc.criterios },
       ant: { nodos: function (h) { return p0.importes[h] || {}; }, ocu: function (h) { return fcP0.hoteles[h].ocu; }, criterios: p0.criterios } };
   }
@@ -225,20 +220,30 @@
     return filas;
   }
 
-  /** Texto de cabecera común: P0, estado del forecast, meses cerrados y generación. */
-  function cabecera(p0, estado, h, contexto) {
-    var ult = estado.diario.length ? estado.diario[estado.diario.length - 1] : null;
-    var cerrados = h === null ? [] : Estado.MESES.filter(function (m) { return Estado.estadoMes(estado, h, m) !== "abierto"; })
-      .map(function (m) { return MESES[m - 1] + (Estado.estadoMes(estado, h, m) === "reabierto" ? " (reabierto)" : ""); });
-    var ficha = h === null ? null : fichaHotel(p0, h);
-    return (ficha ? ["Hotel " + h + " · " + ficha.nombre + (ficha.nomSociedad ? " · " + ficha.nomSociedad : "")] : []).concat([
-      "Presupuesto inicial (P0): " + p0.origen.nombre + " · versión " + p0.origen.versionId,
-      ult ? "Forecast vivo: " + estado.diario.length + " operaciones, la última " + ult.id + " (" + ult.tipo + ") del " + String(ult.fecha).slice(0, 10)
-        : "Forecast vivo sin operaciones: igual al presupuesto inicial",
-      h === null ? "Agregado: suma simple de los hoteles, sin eliminaciones de consolidado"
-        : "Meses cerrados: " + (cerrados.length ? cerrados.join(", ") : "ninguno"),
-      "Generado por " + contexto.usuario + " el " + contexto.fecha
-    ]);
+  /**
+   * Las dos líneas de cabecera de un informe, bajo el título: de qué trata (el hotel, la línea
+   * indicada o, si no hay otra, el presupuesto inicial) y qué versión del forecast es.
+   */
+  function cabecera(p0, estado, h, contexto, linea) {
+    var ult = estado.diario.length ? estado.diario[estado.diario.length - 1] : null, ficha = h === null ? null : fichaHotel(p0, h);
+    var version = ult ? estado.diario.length + (estado.diario.length === 1 ? " operación" : " operaciones") + ", la última " + ult.id + " (" + ult.tipo + ") del " + String(ult.fecha).slice(0, 10)
+      : "sin operaciones, igual al presupuesto inicial";
+    return [ficha ? "Hotel " + h + " · " + ficha.nombre + (ficha.nomSociedad ? " · " + ficha.nomSociedad : "") : linea || textoP0(p0),
+      "Versión del forecast: " + version + " · " + textoGenerado(contexto)];
+  }
+  function textoP0(p0) { return "Presupuesto inicial (P0): " + p0.origen.nombre + " · versión " + p0.origen.versionId; }
+  function textoGenerado(contexto) { return "Generado por " + contexto.usuario + " el " + contexto.fecha; }
+
+  /**
+   * Columnas con la marca "Real" en los meses que enseñan solo reales (cerrados o reabiertos) en
+   * esos hoteles; "Real n/N" si solo lo hacen n de los N. El mes sale de la clave (m3, cons_m3).
+   */
+  function conReales(columnas, estado, hoteles) {
+    var cerrados = Estado.mesesCerrados(estado, hoteles.map(String));
+    return columnas.map(function (c) {
+      var mes = /(?:^|_)m(\d+)$/.exec(c.clave), n = mes && cerrados[mes[1]];
+      return n ? Object.assign({}, c, { marca: n === hoteles.length ? "Real" : "Real " + n + "/" + hoteles.length }) : c;
+    });
   }
 
   /**
@@ -262,7 +267,7 @@
     });
     var cr = filasCuentaResultados(grupos);
     return { id: "hojaFC:" + h, hotel: h, hoja: ficha.nombreHoja || ficha.nombre, titulo: vis.titulo + " — " + ficha.nombre,
-      cabecera: vis.cabecera.concat(cabecera(p0, estado, h, contexto)), leyenda: LEYENDA, columnas: vis.columnas,
+      cabecera: cabecera(p0, estado, h, contexto), columnas: vis.reales ? conReales(vis.columnas, estado, [h]) : vis.columnas,
       filas: cr.filas.concat(filasEstadistica(fc, vis, h, cr.porId)) };
   }
 
@@ -296,6 +301,7 @@
    * hoteles (fórmula entre hojas); totales y márgenes con las mismas fórmulas que un hotel.
    */
   function hojaFCAgregada(p0, estado, modelos, contexto, vista) {
+    var hoteles = modelos.map(function (m) { return m.hotel; });
     var u = estructuraUnion(modelos), porId = {};
     var importes = COL_MES.concat(["p0", "ant"]);
     var filas = u.orden.map(function (id) {
@@ -315,8 +321,8 @@
       if (f.id === "s:pocu") f.celdas = celdasCociente(porId["s:ocu"], porId["s:disp"]);
     });
     return { id: "hojaFC:agregado", hotel: null, hoja: "Agregado", titulo: (vista ? vista.titulo : "Hoja de trabajo FC " + p0.anio) + " — Agregado",
-      cabecera: (vista ? vista.cabecera : []).concat(cabecera(p0, estado, null, contexto),["Hoteles: " + modelos.map(function (m) { return m.hoja; }).join(", ")]),
-      leyenda: [], columnas: vista ? vista.columnas : columnasHojaFC(p0), filas: filas };
+      cabecera: cabecera(p0, estado, null, contexto, "Suma simple de " + modelos.length + " hoteles, sin eliminaciones: " + modelos.map(function (m) { return m.hoja; }).join(", ")),
+      columnas: !vista ? conReales(columnasHojaFC(p0), estado, hoteles) : vista.reales ? conReales(vista.columnas, estado, hoteles) : vista.columnas, filas: filas };
   }
 
   /* ---------------- Control ---------------- */
@@ -339,7 +345,7 @@
     });
     return { id: "control", hotel: null, hoja: "Control", titulo: "Control: libro frente al forecast calculado",
       cabecera: ["Cada fila compara el total anual del libro con el forecast recalculado. Diferencia admitida: 0,00 €.",
-        "Generado por " + contexto.usuario + " el " + contexto.fecha], leyenda: [],
+        textoP0(p0) + " · " + textoGenerado(contexto)],
       columnas: [{ clave: "hotel", titulo: "Hoja", formato: "texto", ancho: 30 }, { clave: "concepto", titulo: "Bloque", formato: "texto", ancho: 34 },
         { clave: "libro", titulo: "Libro", formato: "importe", ancho: 16 }, { clave: "forecast", titulo: "Forecast", formato: "importe", ancho: 16 },
         { clave: "dif", titulo: "Diferencia", formato: "importe", ancho: 14 }],
@@ -485,7 +491,7 @@
   }
 
   return {
-    tramosMeses: tramosMeses, textoMeses: textoMeses, MESES: MESES, COL_MES: COL_MES, LEYENDA: LEYENDA, TOLERANCIA: TOLERANCIA,
+    tramosMeses: tramosMeses, textoMeses: textoMeses, MESES: MESES, COL_MES: COL_MES, conReales: conReales, TOLERANCIA: TOLERANCIA,
     hojaFC: hojaFC, hojaFCAgregada: hojaFCAgregada, hojaControl: hojaControl, descuadres: descuadres,
     evaluarLibro: evaluarLibro, libroHojaFC: libroHojaFC, libroPrevision: libroPrevision, totales: totales, sumaSecciones: sumaSecciones,
     margenes: margenes, fichaHotel: fichaHotel, cabecera: cabecera, hotelesValidos: hotelesValidos, anterior: anterior,

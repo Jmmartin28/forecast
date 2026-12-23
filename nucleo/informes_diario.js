@@ -84,7 +84,7 @@
     var total = { id: "total", tipo: "total", etiqueta: "TOTAL", nivel: 0, celdas: {
       antes: { v: rn[0] }, despues: { v: rn[rn.length - 1] },
       impacto: { v: U.sumar(filas.map(function (f) { return f.celdas.impacto.v; })), formula: U.suma(filas.map(function (f) { return U.ref(f.id, "impacto"); })) } } };
-    return { id: "diario", hotel: null, hoja: "Diario", titulo: "Diario de operaciones del forecast " + p0.anio, cabecera: cab, leyenda: [],
+    return { id: "diario", hotel: null, hoja: "Diario", titulo: "Diario de operaciones del forecast " + p0.anio, cabecera: cab,
       columnas: [col("concepto", "Operación", "texto", 11), col("fecha", "Fecha", "texto", 19), col("usuario", "Usuario", "texto", 14), col("via", "Vía", "texto", 8),
         col("tipo", "Tipo", "texto", 22), col("estado", "Estado", "texto", 10), col("relacion", "Relación", "texto", 20), col("comentario", "Comentario", "texto", 40),
         col("ambito", "Ámbito", "texto", 30), col("origen", "Origen", "texto", 30), col("cambios", "Celdas", "entero", 9),
@@ -129,7 +129,7 @@
           dif: { v: dif } } });
       });
     });
-    return { id: "detalle", hotel: null, hoja: "Detalle", titulo: "Detalle celda a celda de cada operación", cabecera: cab, leyenda: [],
+    return { id: "detalle", hotel: null, hoja: "Detalle", titulo: "Detalle celda a celda de cada operación", cabecera: cab,
       columnas: [col("concepto", "Operación", "texto", 11), col("fecha", "Fecha", "texto", 19), col("usuario", "Usuario", "texto", 14), col("tipo", "Tipo", "texto", 22), col("estado", "Estado", "texto", 10),
         col("clase", "Qué cambia", "texto", 18), col("hotel", "Hotel", "texto", 26),
         col("linea", "Línea", "texto", 34), col("mes", "Mes", "texto", 6), col("antes", "Antes", "importe2", 14), col("despues", "Después", "importe2", 14),
@@ -143,7 +143,7 @@
       hotel: { v: "Diario" }, concepto: { v: "Resultado tras la última operación" },
       libro: { v: ultima.celdas.despues.v, formula: U.suma([U.ref(ultima.id, "despues", "Diario")]) }, forecast: { v: vivo },
       dif: { v: ultima.celdas.despues.v - vivo, formula: U.lineal([{ signo: 1, ref: U.ref("c:0", "libro") }, { signo: -1, ref: U.ref("c:0", "forecast") }]) } } };
-    return { id: "control", hotel: null, hoja: "Control", titulo: "Control: diario reproducido frente al forecast vivo", leyenda: [],
+    return { id: "control", hotel: null, hoja: "Control", titulo: "Control: diario reproducido frente al forecast vivo",
       cabecera: ["El diario reproducido desde el presupuesto inicial debe dar el forecast vivo. Diferencia admitida: 0,00 €.", "Generado por " + contexto.usuario + " el " + contexto.fecha],
       columnas: [col("hotel", "Hoja", "texto", 20), col("concepto", "Concepto", "texto", 36), col("libro", "Libro", "importe", 16), col("forecast", "Forecast", "importe", 16), col("dif", "Diferencia", "importe", 14)],
       filas: [fila] };
@@ -170,9 +170,7 @@
     var inicio = primeraDesde(estado.diario, desde), operaciones = estado.diario.slice(inicio);
     if (!operaciones.length) throw Estado.ErrorOperacion(desde ? "No hay cambios desde el " + desde : "Todavía no hay ningún cambio: el forecast es igual al presupuesto");
     var integridad = Estado.verificarDiario(estado);
-    var cab = Informes.cabecera(p0, estado, null, contexto).filter(function (l) { return !/^Agregado/.test(l); })
-      .concat(desde ? ["Cambios desde el " + desde + " (" + inicio + " operaciones anteriores no se listan)"] : [])
-      .concat([integridad.length ? "OJO: el estado NO coincide con su diario en " + integridad.length + " hojas" : "Diario íntegro: reproducido desde el presupuesto inicial da exactamente el estado actual"]);
+    var cab = Informes.cabecera(p0, estado, null, contexto, desde ? "Cambios desde el " + desde + " (" + inicio + " operaciones anteriores no se listan)" : null);
     var diario = hojaDiario(p0, operaciones, resultadosPorPaso(p0, estado, inicio), cab), control = hojaControl(p0, estado, diario, contexto);
     var modelos = [diario, hojaDetalle(p0, operaciones, cab), control];
     var errores = integridad.map(function (k) { return "Diario no íntegro en " + k; })

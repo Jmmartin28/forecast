@@ -114,7 +114,7 @@
     MESES.forEach(function (m) { cols.push({ clave: "m" + m, titulo: Informes.MESES[m - 1] + " " + String(p0.anio).slice(2), formato: "importe", ancho: 12, grupo: "mes", mes: m }); });
     cols.push({ clave: "anio", titulo: "Año " + p0.anio, formato: "importe", ancho: 14 });
     return Grupo.calcularValores({ id: "alojamiento:" + (uno ? hs[0] : "agregado"), hotel: uno ? hs[0] : null, hoja: nombre, titulo: "Alojamiento " + p0.anio + " — " + (uno ? ficha.nombre : "Agregado"),
-      cabecera: Informes.cabecera(p0, estado, uno ? hs[0] : null, contexto), leyenda: uno ? Informes.LEYENDA.filter(function (l) { return l.origen !== "criterio"; }) : [], columnas: cols, filas: filas }, {});
+      cabecera: Informes.cabecera(p0, estado, uno ? hs[0] : null, contexto), columnas: Informes.conReales(cols, estado, hs), filas: filas }, {});
   }
 
   /* ---------------- Edición ---------------- */

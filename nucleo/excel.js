@@ -3,7 +3,8 @@
    - Sin librerías externas: SpreadsheetML escrito a mano y empaquetado en zip.
    - Importes como valores con todos sus decimales; totales, márgenes, diferencias y ratios
      como FÓRMULAS de Excel con su valor ya calculado, para que el libro siga vivo.
-   - Color de origen de cada celda (cierre, avance, manual, criterio cambiado) y leyenda.
+   - Color de origen de cada celda (cierre, avance, manual, criterio cambiado), de los márgenes y de los bloques de
+     columnas (A y B del comparativo, entidades del consolidado, magnitudes del análisis).
    - Funciona en Node (CLI, con zlib) y en el navegador (descarga, con CompressionStream).
 
    Uso: var bytes = FCExcel.zip(FCExcel.partes(modelos), FCExcel.comprimirNode); */
@@ -25,7 +26,22 @@
   // Colores de origen (ARGB), los mismos que la pantalla (hoja_fc.html).
   var COLOR_ORIGEN = { cierre: "FFD9D9D9", avance: "FFDDEBF7", manual: "FFFFE699", criterio: "FFFFF2CC" };
   var COLOR_FILA = { total: "FFF2F2F2", margen: "FFE2EFDA" };
-  var COLOR_CABECERA = "FF1F3864";
+  var COLOR_CABECERA = "FF1F3864", COLOR_TEXTO = "FF1A2230", COLOR_CONTEXTO = "FF6B7688", BLANCO = "FFFFFFFF";
+  // Márgenes: los colores de la pantalla (estilos.css, tomados de la aplicación de Presupuestos).
+  var COLOR_MARGEN = {
+    ing: { texto: "FF157347", fondo: "FFE8F3EC" }, gas: { texto: "FF34618E", fondo: "FFEAF1F8" },
+    gop: { texto: "FFB9722A", fondo: "FFF7EFE1" }, ebitda: { texto: "FFB9722A", fondo: "FFF7EFE1" }, rn: { texto: "FF0F766E", fondo: "FFE5F1EF" }
+  };
+  // Tono de las columnas: color de su cabecera; con `cuerpo`, también el del total del bloque en las líneas.
+  var bloqueClaro = function (color) { return { fondo: color, texto: COLOR_TEXTO, cuerpo: true }; };
+  var TONOS = {
+    a: { fondo: COLOR_CABECERA, texto: BLANCO }, b: { fondo: "FF9A5B13", texto: BLANCO }, dif: { fondo: "FF56606E", texto: BLANCO },
+    ing: { fondo: COLOR_MARGEN.ing.texto, texto: BLANCO }, gop: { fondo: COLOR_MARGEN.gop.texto, texto: BLANCO },
+    ebitda: { fondo: "FF8F5519", texto: BLANCO }, rn: { fondo: COLOR_MARGEN.rn.texto, texto: BLANCO },
+    cons: bloqueClaro("FFDFE6F2"), elim: bloqueClaro("FFE9EBEF"), agg: bloqueClaro("FFF5D9D4"), hot: bloqueClaro("FFDCEFE3"),
+    noh: bloqueClaro("FFF8E7D6"), hotel: bloqueClaro("FFF7F8FA")
+  };
+  var TONO_NORMAL = { fondo: COLOR_CABECERA, texto: BLANCO };
 
   function ErrorExcel(mensaje) { var e = new Error(mensaje); e.name = "ErrorExcel"; return e; }
 
@@ -84,8 +100,8 @@
     };
     E.xf = function (o) {
       var fu = E.fuente(o.negrita, o.colorTexto, o.tam), re = E.relleno(o.relleno), nf = E.formato(o.formato);
-      var clave = ["x", fu, re, nf, o.alinear || "", o.sangria || 0, o.borde ? 1 : 0].join("|");
-      return indice(E.xfs, clave, '<xf numFmtId="' + nf + '" fontId="' + fu + '" fillId="' + re + '" borderId="' + (o.borde ? 1 : 0) +
+      var clave = ["x", fu, re, nf, o.alinear || "", o.sangria || 0, +(o.borde || 0)].join("|");
+      return indice(E.xfs, clave, '<xf numFmtId="' + nf + '" fontId="' + fu + '" fillId="' + re + '" borderId="' + (+(o.borde || 0)) +
         '" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment' +
         (o.alinear ? ' horizontal="' + o.alinear + '"' : "") + (o.sangria ? ' indent="' + o.sangria + '"' : "") + "/></xf>");
     };
@@ -99,37 +115,68 @@
       (E.formatos.length ? '<numFmts count="' + E.formatos.length + '">' + E.formatos.join("") + "</numFmts>" : "") +
       '<fonts count="' + E.fuentes.length + '">' + E.fuentes.join("") + "</fonts>" +
       '<fills count="' + E.rellenos.length + '">' + E.rellenos.join("") + "</fills>" +
-      '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>' +
-      '<border><left/><right/><top/><bottom style="thin"><color rgb="FFD0D7E2"/></bottom><diagonal/></border></borders>' +
+      '<borders count="3"><border><left/><right/><top/><bottom/><diagonal/></border>' +
+      '<border><left/><right/><top/><bottom style="thin"><color rgb="FFD0D7E2"/></bottom><diagonal/></border>' +
+      '<border><left style="thin"><color rgb="FFFFFFFF"/></left><right style="thin"><color rgb="FFFFFFFF"/></right><top/><bottom/><diagonal/></border></borders>' +
       '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
       '<cellXfs count="' + E.xfs.length + '">' + E.xfs.join("") + "</cellXfs>" +
       '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
   }
 
-  /** Color de fondo de una celda según su origen (o el tipo de fila en totales). */
-  function rellenoCelda(fila, celda) {
-    if (celda.origen && celda.origen !== "calculado") return COLOR_ORIGEN[celda.origen];
-    if (celda.modificado) return COLOR_ORIGEN.criterio;
-    return COLOR_FILA[fila.tipo] || null;
+  /** Color de margen de una fila (ingresos, gastos, GOP, EBITDA, resultado neto) o null. */
+  function margenDe(fila) {
+    var m = /^[tmg]:(ing|gas|gop|ebitda|rn)$/.exec(fila.margen || fila.id);
+    return m ? COLOR_MARGEN[m[1]] : null;
+  }
+
+  /** Color de fondo de una celda: origen del dato, margen, tipo de fila o bloque de su columna. */
+  function rellenoCelda(fila, celda, col) {
+    if (celda && celda.origen && celda.origen !== "calculado") return COLOR_ORIGEN[celda.origen];
+    if (celda && celda.modificado) return COLOR_ORIGEN.criterio;
+    var margen = margenDe(fila), tono = col && col.grupo !== "mes" ? TONOS[col.tono] : null;
+    if (margen) return margen.fondo;
+    return COLOR_FILA[fila.tipo] || (tono && tono.cuerpo ? tono.fondo : null);
   }
 
   /* ---------------- Hojas ---------------- */
 
   /** Posición de cada fila y columna de cada modelo, para traducir referencias. */
   function plano(modelo) {
-    // título + cabecera + leyenda + hueco + fila de bloques de columnas (si los hay) + títulos
-    var cabecera = 1 + modelo.cabecera.length + (modelo.leyenda.length ? 1 : 0) + 1 + (conBloques(modelo) ? 1 : 0) + 1;
+    // título + contexto + hueco (si no lo hace la fila "Real") + bloques (si hay) + "Real" (si hay) + títulos
+    var bloques = modelo.columnas.some(function (c) { return !!c.bloque; }), marcas = modelo.columnas.some(function (c) { return !!c.marca; });
+    var contexto = 1 + modelo.cabecera.length + (bloques || !marcas ? 1 : 0);
+    var cabecera = contexto + (bloques ? 1 : 0) + (marcas ? 1 : 0) + 1;
     var filas = {}, columnas = {};
     modelo.columnas.forEach(function (c, i) { columnas[c.clave] = columna(i); });
     modelo.filas.forEach(function (f, i) {
       if (filas[f.id]) throw ErrorExcel("Fila repetida en " + modelo.hoja + ": " + f.id);
       filas[f.id] = cabecera + 1 + i;
     });
-    return { filaTitulos: cabecera, filas: filas, columnas: columnas };
+    return { filaBloques: bloques ? contexto + 1 : 0, filaMarcas: marcas ? cabecera - 1 : 0, filaTitulos: cabecera, filas: filas, columnas: columnas };
   }
 
-  /** ¿Tiene el modelo columnas agrupadas en bloques con título propio (p. ej. un hotel × meses)? */
-  function conBloques(modelo) { return modelo.columnas.some(function (c) { return !!c.bloque; }); }
+  /**
+   * Bloques de columnas con título común: [{texto, desde, hasta}] (posiciones). Un bloque llega
+   * hasta el siguiente; el total que repite el nombre de sus meses sigue en el mismo bloque.
+   */
+  function bloquesDe(columnas) {
+    var res = [];
+    columnas.forEach(function (c, i) {
+      var ultimo = res[res.length - 1];
+      if (c.bloque && !(ultimo && ultimo.texto === c.bloque && columnas[i - 1].grupo === "mes")) res.push({ texto: c.bloque, desde: i, hasta: i });
+      else if (ultimo) ultimo.hasta = i;
+    });
+    return res;
+  }
+
+  /** Celdas combinadas de una hoja: el título de cada bloque, sobre todas sus columnas. */
+  function combinadasXml(modelo, p) {
+    var rangos = p.filaBloques ? bloquesDe(modelo.columnas).filter(function (b) { return b.hasta > b.desde; }) : [];
+    if (!rangos.length) return "";
+    return '<mergeCells count="' + rangos.length + '">' + rangos.map(function (b) {
+      return '<mergeCell ref="' + columna(b.desde) + p.filaBloques + ":" + columna(b.hasta) + p.filaBloques + '"/>';
+    }).join("") + "</mergeCells>";
+  }
 
   /** Traduce la fórmula del modelo a sintaxis de Excel. */
   function formulaExcel(formula, modelo, planos, nombres) {
@@ -163,24 +210,20 @@
     return '<c r="' + ref + '" s="' + estilo + '" t="inlineStr"><is><t xml:space="preserve">' + esc(valor) + "</t></is></c>";
   }
 
-  /** Filas de cabecera: título, líneas de contexto, leyenda y títulos de columna. */
+  /** Filas de cabecera: título, contexto, bloques, marca "Real" y títulos de columna. */
   function cabeceraXml(modelo, E, p) {
-    var xml = '<row r="1">' + celdaXml("A1", E.xf({ negrita: true, tam: 13, colorTexto: COLOR_CABECERA }), modelo.titulo) + "</row>", r = 1;
-    var gris = E.xf({ colorTexto: "FF6B7688" });
-    modelo.cabecera.forEach(function (linea) { r++; xml += '<row r="' + r + '">' + celdaXml("A" + r, gris, linea) + "</row>"; });
-    if (modelo.leyenda.length) {
-      r++;
-      xml += '<row r="' + r + '">' + celdaXml("A" + r, gris, "Leyenda:") + modelo.leyenda.map(function (l, i) {
-        return celdaXml(columna(i + 1) + r, E.xf({ relleno: l.origen === "calculado" ? null : COLOR_ORIGEN[l.origen], borde: true }), l.texto);
-      }).join("") + "</row>";
-    }
-    var titulo = E.xf({ negrita: true, colorTexto: "FFFFFFFF", relleno: COLOR_CABECERA, alinear: "center" });
-    if (conBloques(modelo)) {
-      var rb = p.filaTitulos - 1, estiloBloque = E.xf({ negrita: true, colorTexto: COLOR_CABECERA, alinear: "center" });
-      xml += '<row r="' + rb + '">' + modelo.columnas.map(function (c, i) { return c.bloque ? celdaXml(columna(i) + rb, estiloBloque, c.bloque) : ""; }).join("") + "</row>";
-    }
-    xml += '<row r="' + p.filaTitulos + '">' + modelo.columnas.map(function (c, i) { return celdaXml(columna(i) + p.filaTitulos, titulo, c.titulo); }).join("") + "</row>";
-    return xml;
+    var fila = function (r, celdas) { return '<row r="' + r + '">' + celdas + "</row>"; };
+    var estilo = function (c) { var t = TONOS[c.tono] || TONO_NORMAL; return E.xf({ negrita: true, colorTexto: t.texto, relleno: t.fondo, alinear: "center", borde: 2 }); };
+    var xml = fila(1, celdaXml("A1", E.xf({ negrita: true, tam: 13, colorTexto: COLOR_CABECERA }), modelo.titulo));
+    modelo.cabecera.forEach(function (linea, i) {
+      xml += fila(i + 2, celdaXml("A" + (i + 2), E.xf(i ? { colorTexto: COLOR_CONTEXTO } : { negrita: true, colorTexto: COLOR_TEXTO }), linea));
+    });
+    if (p.filaBloques) xml += fila(p.filaBloques, bloquesDe(modelo.columnas).map(function (b) {
+      return modelo.columnas.slice(b.desde, b.hasta + 1).map(function (c, i) { return celdaXml(columna(b.desde + i) + p.filaBloques, estilo(c), i ? null : b.texto); }).join("");
+    }).join(""));
+    var real = E.xf({ negrita: true, colorTexto: COLOR_TEXTO, relleno: COLOR_ORIGEN.cierre, alinear: "center", borde: 2 });
+    if (p.filaMarcas) xml += fila(p.filaMarcas, modelo.columnas.map(function (c, i) { return c.marca ? celdaXml(columna(i) + p.filaMarcas, real, c.marca) : ""; }).join(""));
+    return xml + fila(p.filaTitulos, modelo.columnas.map(function (c, i) { return celdaXml(columna(i) + p.filaTitulos, estilo(c), c.titulo); }).join(""));
   }
 
   /**
@@ -202,28 +245,28 @@
   function hojaXml(modelo, E, planos, nombres) {
     var p = planos[modelo.hoja], xml = cabeceraXml(modelo, E, p), es = esquema(modelo);
     modelo.filas.forEach(function (f) {
-      var r = p.filas[f.id], negrita = f.tipo === "grupo" || f.tipo === "total" || f.tipo === "margen";
+      var r = p.filas[f.id], negrita = f.tipo === "grupo" || f.tipo === "total" || f.tipo === "margen", margen = margenDe(f);
       xml += '<row r="' + r + '"' + es.fila(f) + ">";
       modelo.columnas.forEach(function (col, i) {
         var ref = columna(i) + r;
         if (col.clave === "concepto") {
-          xml += celdaXml(ref, E.xf({ negrita: negrita, relleno: COLOR_FILA[f.tipo], sangria: f.nivel || 0, borde: true }), f.etiqueta);
+          xml += celdaXml(ref, E.xf({ negrita: negrita, colorTexto: margen ? margen.texto : null, relleno: rellenoCelda(f), sangria: f.nivel || 0, borde: true }), f.etiqueta);
           return;
         }
         var c = f.celdas[col.clave];
-        if (!c) { xml += celdaXml(ref, E.xf({ relleno: COLOR_FILA[f.tipo], borde: true }), null); return; }
+        if (!c) { xml += celdaXml(ref, E.xf({ relleno: rellenoCelda(f, null, col), borde: true }), null); return; }
         var fmt = c.formato || (col.formato === "pct" || col.formato === "texto" ? col.formato : (f.formato || col.formato));
-        var estilo = E.xf({ negrita: negrita, relleno: rellenoCelda(f, c), formato: fmt, alinear: fmt === "texto" ? "left" : "right", borde: true });
+        var estilo = E.xf({ negrita: negrita, relleno: rellenoCelda(f, c, col), formato: fmt, alinear: fmt === "texto" ? "left" : "right", borde: true });
         xml += celdaXml(ref, estilo, c.v, c.formula ? formulaExcel(c.formula, modelo, planos, nombres) : null);
       });
       xml += "</row>";
     });
-    var cols = modelo.columnas.map(function (c, i) { return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + (c.ancho || 12) + '" customWidth="1"' + es.col(c) + "/>"; }).join("");
+    var cols = modelo.columnas.map(function (c, i) { return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + Math.max(c.ancho || 12, String(c.titulo).length + 3) + '" customWidth="1"' + es.col(c) + "/>"; }).join("");
     var vista = '<sheetViews><sheetView workbookViewId="0"><pane xSplit="1" ySplit="' + p.filaTitulos + '" topLeftCell="B' + (p.filaTitulos + 1) +
       '" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>';
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' + es.sheetPr + vista +
-      es.formato + "<cols>" + cols + "</cols><sheetData>" + xml + "</sheetData></worksheet>";
+      es.formato + "<cols>" + cols + "</cols><sheetData>" + xml + "</sheetData>" + combinadasXml(modelo, p) + "</worksheet>";
   }
 
   /* ---------------- Libro ---------------- */
