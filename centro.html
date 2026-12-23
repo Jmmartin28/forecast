@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://alcdn.msauth.net; style-src 'self'; img-src 'self' data:; connect-src 'self' blob: https://login.microsoftonline.com https://graph.microsoft.com https://sohohoteles.sharepoint.com; frame-src https://login.microsoftonline.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Forecast · Centro de control</title>
+<link rel="stylesheet" href="app/estilos.css?v=65c32a866b">
+</head>
+<body>
+<main class="wrap medio">
+  <div class="controls filtros">
+    <div class="ctl periodo"><span class="titulo-ctl">Periodo</span><div id="selPeriodo"></div></div>
+    <div class="ctl"><label for="selEmpresa">Empresa</label><select id="selEmpresa"></select></div>
+    <div class="ctl"><label for="tolerancia">Igual que ppto: ± %</label><input type="number" id="tolerancia" min="0" max="100" step="0.5"></div>
+    <button class="btn" id="bQuitar" hidden>Ver toda España</button>
+  </div>
+  <div id="mensaje" class="aviso" role="status" hidden></div>
+
+  <h2 class="titulo-etiquetas" id="tEtiquetas"></h2>
+  <div class="etiquetas" id="etiquetas" aria-live="polite"></div>
+  <section class="caja mapa">
+      <h2 id="tMapa">EBITDA frente al presupuesto</h2>
+      <div class="leyenda-mapa" id="leyendaMapa"></div>
+      <div id="mapa"></div>
+      <div class="sub" id="fueraMapa"></div>
+  </section>
+  <section class="caja"><h2 id="tVentas">Ventas</h2><div id="gVentas"></div></section>
+  <section class="caja"><h2 id="tEbitda">EBITDA</h2><div id="gEbitda"></div></section>
+  <div class="globo" id="globo" role="tooltip" hidden></div>
+</main>
+<script src="nucleo/formula.js?v=5e29872a6a"></script>
+<script src="nucleo/motor.js?v=8fe3b0affc"></script>
+<script src="nucleo/estado.js?v=88bf4c96f5"></script>
+<script src="nucleo/forecast.js?v=048376c218"></script>
+<script src="nucleo/operaciones.js?v=8b8cff6650"></script>
+<script src="nucleo/p0.js?v=e5a5369eae"></script>
+<script src="nucleo/prevision.js?v=b94455489e"></script>
+<script src="nucleo/informes.js?v=bec3392bde"></script>
+<script src="nucleo/hoja.js?v=21d526f52a"></script>
+<script src="nucleo/panel.js?v=5505b5e14a"></script>
+<script src="app/iconos.js?v=af8d86a992"></script>
+<script src="app/comun.js?v=3a7e0def20"></script>
+<script src="app/sesion.js?v=7845e35bf9"></script>
+<script src="app/local.js?v=540e19e1b5"></script>
+<script src="app/config_nube.js?v=86d17283fd"></script>
+<script src="nucleo/permisos.js?v=f90fc59f53"></script>
+<script src="app/nube.js?v=d50f9b4d74"></script>
+<script src="app/mapa_espana.js?v=9e9a08fbd1"></script>
+<script src="app/mapa_provincias.js?v=ed62f55084"></script>
+<script src="app/grafica.js?v=f81a961ab0"></script>
+<script src="app/selector_meses.js?v=fdf0bad0a6"></script>
+<script src="app/etiquetas.js?v=4f34785db1"></script>
+<script src="app/mapa_hoteles.js?v=f50436d838"></script>
+<script src="app/centro.js?v=b6ffc7ef6f"></script>
+</body>
+</html>

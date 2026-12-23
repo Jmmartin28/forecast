@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://alcdn.msauth.net; style-src 'self'; img-src 'self' data:; connect-src 'self' blob: https://login.microsoftonline.com https://graph.microsoft.com https://sohohoteles.sharepoint.com; frame-src https://login.microsoftonline.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Forecast · Consolidado</title>
+<link rel="stylesheet" href="app/estilos.css?v=65c32a866b">
+</head>
+<body class="pantalla-hoja" data-informe="completo">
+<main class="wrap">
+  <div class="barra">
+    <label class="campo">Ver <select id="selAmbito"></select></label>
+    <div id="selPeriodo"></div>
+    <button class="btn" id="bMeses">Plegar meses</button>
+    <button class="btn" id="bLineas">Desplegar líneas</button>
+    <button class="btn" id="bElim" aria-pressed="false">Eliminaciones</button>
+    <span class="hueco"></span>
+    <button class="btn" id="bExcel">Excel</button>
+  </div>
+  <div class="card fija" id="cajaElim" hidden><div id="elim"></div></div>
+  <div class="card"><div id="tabla">Cargando…</div></div>
+  <div class="pie-hoja"><span class="leyenda" id="leyenda"></span><span class="sub" id="ayuda"></span></div>
+  <div id="mensaje" class="aviso flotante" role="status" hidden></div>
+</main>
+<script src="nucleo/formula.js?v=5e29872a6a"></script>
+<script src="nucleo/motor.js?v=8fe3b0affc"></script>
+<script src="nucleo/estado.js?v=88bf4c96f5"></script>
+<script src="nucleo/forecast.js?v=048376c218"></script>
+<script src="nucleo/operaciones.js?v=8b8cff6650"></script>
+<script src="nucleo/p0.js?v=e5a5369eae"></script>
+<script src="nucleo/prevision.js?v=b94455489e"></script>
+<script src="nucleo/informes.js?v=bec3392bde"></script>
+<script src="nucleo/informes_grupo.js?v=35c46e9714"></script>
+<script src="nucleo/hoja.js?v=21d526f52a"></script>
+<script src="nucleo/excel.js?v=df318873cc"></script>
+<script src="app/iconos.js?v=af8d86a992"></script>
+<script src="app/comun.js?v=3a7e0def20"></script>
+<script src="app/sesion.js?v=7845e35bf9"></script>
+<script src="app/local.js?v=540e19e1b5"></script>
+<script src="app/config_nube.js?v=86d17283fd"></script>
+<script src="nucleo/permisos.js?v=f90fc59f53"></script>
+<script src="app/nube.js?v=d50f9b4d74"></script>
+<script src="app/pagina.js?v=646b53917b"></script>
+<script src="app/celdas.js?v=e83579cee4"></script>
+<script src="app/tabla_modelo.js?v=4e27db7f46"></script>
+<script src="app/selector_meses.js?v=fdf0bad0a6"></script>
+<script src="app/informe.js?v=2b96705c98"></script>
+</body>
+</html>

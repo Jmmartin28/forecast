@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://alcdn.msauth.net; style-src 'self'; img-src 'self' data:; connect-src 'self' blob: https://login.microsoftonline.com https://graph.microsoft.com https://sohohoteles.sharepoint.com; frame-src https://login.microsoftonline.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Forecast · Inicio</title>
+<link rel="stylesheet" href="app/estilos.css?v=65c32a866b">
+</head>
+<body>
+<main hidden class="wrap medio">
+  <h1 id="titulo">Forecast</h1>
+  <div class="sub" id="resumen">Abriendo los últimos datos de este equipo…</div>
+  <div id="mensaje" class="aviso" role="status" hidden></div>
+
+  <div id="contenido" hidden>
+    <section class="caja">
+      <h2>Versión del forecast</h2>
+      <div class="controls">
+        <div class="ctl ancha"><label for="selVersion">Versión que se ve en las pestañas</label><select id="selVersion"></select></div>
+        <button class="btn" id="bRecuperar" hidden>Recuperar como forecast actual</button>
+      </div>
+      <div class="sub" id="detalleVersion" aria-live="polite"></div>
+      <form class="controls" id="nuevaVersion">
+        <div class="ctl"><label for="nombreVersion">Guardar el forecast actual como</label><input type="text" id="nombreVersion" maxlength="120" required placeholder="Nombre de la versión"></div>
+        <div class="ctl ancha"><label for="comentarioVersion">Qué ha cambiado (opcional)</label><input type="text" id="comentarioVersion" maxlength="1000"></div>
+        <button class="btn" type="submit">Guardar versión</button>
+      </form>
+    </section>
+
+    <section class="caja">
+      <h2>Subir datos reales</h2>
+      <div class="sub">Excel con la contabilidad de SAP (hoja Datos o Real y el año) y la ocupación (hoja Ocup y el año). Primero ves el resultado; nada cambia hasta que pulsas Cargar.</div>
+      <div class="controls"><div class="ctl ancha"><label for="fReales">Fichero de reales</label><input type="file" id="fReales" accept=".xlsx"></div></div>
+      <div class="sub" id="avisoReales"></div>
+      <div id="opcionesReales" hidden>
+        <h3 id="nombreReales"></h3>
+        <div class="controls">
+          <div class="ctl"><label for="modoReales">Tipo de carga</label><select id="modoReales"><option value="cierre">Cerrar meses: queda solo el real</option><option value="avance">Avance: el mes sigue abierto</option></select></div>
+          <div class="ctl"><label for="hojaSap">Contabilidad</label><select id="hojaSap"></select></div>
+          <div class="ctl"><label for="hojaOcu">Ocupación</label><select id="hojaOcu"></select></div>
+          <div class="ctl"><label for="anioReales">Año de los datos</label><select id="anioReales"></select></div>
+          <div class="ctl"><label for="ambitoReales">Sociedades</label><select id="ambitoReales"><option value="todas">Todas</option><option value="seleccion">Solo las elegidas abajo</option></select></div>
+        </div>
+        <div class="meses" id="mesesReales" role="group" aria-label="Meses que se cargan"></div>
+        <details id="bloquesReales" hidden><summary>Bloques que se actualizan</summary><div class="rejilla" id="listaBloques"></div></details>
+        <div class="previa" id="previaReales" aria-live="polite"></div>
+        <label class="opcion" id="ctlPendientes" hidden><input type="checkbox" id="aceptarPendientes"> Cargar el resto y dejar anotado lo que no está mapeado</label>
+        <div class="controls">
+          <div class="ctl ancha"><label for="notaReales">Comentario (opcional)</label><input type="text" id="notaReales" maxlength="500"></div>
+          <button class="btn primario" id="bCargarReales" disabled>Cargar</button>
+          <button class="btn" id="bDescartarReales">Descartar</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="caja">
+      <div class="cabecera-caja">
+        <h2>Meses cerrados</h2>
+        <button class="btn primario" id="bMeses" disabled>Aplicar meses cerrados</button>
+      </div>
+      <div class="sub">Marca los meses que das por cerrados: enseñan solo el real. Los que no marques enseñan la previsión; su real se conserva y vuelve si los marcas de nuevo.</div>
+      <div class="meses" id="meses" role="group" aria-label="Meses cerrados"></div>
+      <div class="sub" id="efectoMeses" aria-live="polite"></div>
+    </section>
+
+    <section class="caja">
+      <div class="cabecera-caja">
+        <h2>Sociedades y hoteles que quieres ver</h2>
+        <span class="sub" id="cuenta" aria-live="polite"></span>
+      </div>
+      <div class="botonera" id="atajos"></div>
+      <div id="lista"></div>
+    </section>
+
+    <section class="caja">
+      <h2>Informe de cambios</h2>
+      <div class="sub">Excel con todas las modificaciones: quién, cuándo, qué ha cambiado, el valor de antes y el de después, y su efecto en el resultado.</div>
+      <div class="controls">
+        <div class="ctl"><label for="desdeCambios">Desde el día (vacío: todos)</label><input type="date" id="desdeCambios"></div>
+        <button class="btn" id="bCambios" disabled>Descargar informe</button>
+      </div>
+    </section>
+  </div>
+
+  <section class="caja">
+    <h2>Datos abiertos</h2>
+    <dl class="ficha" id="ficha"></dl>
+    <div class="controls">
+      <div class="ctl"><label for="usuario">Tu nombre (queda en cada cambio)</label><input type="text" id="usuario" maxlength="60" autocomplete="name"></div>
+      <button class="btn" id="bUltimos" hidden>Abrir los últimos de este equipo</button>
+      <button class="btn" id="bGuardar" disabled>Guardar</button>
+      <button class="btn" id="bCerrar" disabled>Quitar de este navegador</button>
+    </div>
+    <details id="otros">
+      <summary>Abrir otros ficheros</summary>
+      <div class="sub">Presupuesto inicial del forecast (P0_….json), estado (Estado_….json), versión (Foto_….json) o maestros (Maestros_….json).</div>
+      <input type="file" id="fDatos" accept=".json,application/json" multiple aria-label="Ficheros del forecast">
+    </details>
+  </section>
+</main>
+<script src="nucleo/formula.js?v=5e29872a6a"></script>
+<script src="nucleo/motor.js?v=8fe3b0affc"></script>
+<script src="nucleo/estado.js?v=88bf4c96f5"></script>
+<script src="nucleo/forecast.js?v=048376c218"></script>
+<script src="nucleo/operaciones.js?v=8b8cff6650"></script>
+<script src="nucleo/p0.js?v=e5a5369eae"></script>
+<script src="nucleo/cargas.js?v=d054156805"></script>
+<script src="nucleo/prevision.js?v=b94455489e"></script>
+<script src="nucleo/informes.js?v=bec3392bde"></script>
+<script src="nucleo/informes_diario.js?v=ac79b8de38"></script>
+<script src="nucleo/fotos.js?v=c19097faa9"></script>
+<script src="nucleo/xlsx.js?v=cc7f42becb"></script>
+<script src="nucleo/excel.js?v=df318873cc"></script>
+<script src="app/iconos.js?v=af8d86a992"></script>
+<script src="app/comun.js?v=3a7e0def20"></script>
+<script src="app/sesion.js?v=7845e35bf9"></script>
+<script src="app/local.js?v=540e19e1b5"></script>
+<script src="app/config_nube.js?v=86d17283fd"></script>
+<script src="nucleo/permisos.js?v=f90fc59f53"></script>
+<script src="app/nube.js?v=d50f9b4d74"></script>
+<script src="app/pagina.js?v=646b53917b"></script>
+<script src="app/versiones.js?v=9208457b62"></script>
+<script src="app/reales.js?v=885b30e288"></script>
+<script src="app/inicio.js?v=29e494f445"></script>
+</body>
+</html>
